@@ -30,5 +30,33 @@ function showTab(id,el){document.querySelectorAll('.view').forEach(x=>x.classLis
 function renderProgress(){document.getElementById('totalWorkouts').textContent=data.logs.filter(x=>x.type==='strength').length;document.getElementById('totalMinutes').textContent=data.logs.reduce((a,x)=>a+(x.minutes||0),0);document.getElementById('bestStreak').textContent=bestStreak();let vals=[];for(let i=7;i>=0;i--){let d=addDays(monday(new Date()),-7*i);vals.push({label:fmt(d,{month:'numeric',day:'numeric'}),n:weekLogs(d).length})}document.getElementById('weeklyChart').innerHTML=vals.map(v=>`<div class="barwrap"><div class="bar" style="height:${Math.max(3,v.n/4*90)}px"></div><small>${v.label}</small></div>`).join('');let latest=data.weights[data.weights.length-1];document.getElementById('latestWeight').textContent=latest?latest.kg.toFixed(1)+' kg':'— kg';document.getElementById('weightHistory').textContent=data.weights.slice(-5).map(x=>x.date+': '+x.kg.toFixed(1)+' kg').join('  ·  ');let rec=Object.entries(data.records);document.getElementById('records').innerHTML=rec.length?rec.map(([k,v])=>`<div class="row" style="padding:7px 0"><span class="small">${k}</span><b>${v}</b></div>`).join(''):'<span class="muted small">Complete workouts to build your personal records.</span>'}function bestStreak(){let weeks=[...new Set(data.logs.filter(x=>x.type==='strength').map(x=>weekKey(dateFrom(x.date))))].sort();let best=0,run=0,prev=null;weeks.forEach(k=>{let n=dateFrom(k);if(prev&&Math.round((n-prev)/604800000)===1)run++;else run=1;prev=n;if(weekLogs(n).length>=4)best=Math.max(best,run)});return best}
 const milestones=[['first','⚡','First session','Complete your first workout',1,()=>data.logs.length],['five','🔥','Finding rhythm','Complete 5 workouts',5,()=>data.logs.length],['ten','💪','Double digits','Complete 10 workouts',10,()=>data.logs.length],['twentyfive','🏅','Consistency counts','Complete 25 workouts',25,()=>data.logs.length],['xp100','⭐','Century','Earn 100 XP',100,()=>data.xp],['xp500','🌟','Dedicated','Earn 500 XP',500,()=>data.xp],['fourweek','🏆','A strong week','Complete 4 workouts in a week',1,()=>data.logs.some(x=>weekLogs(dateFrom(x.date)).length>=4)?1:0]];function renderAchievements(){let l=level(),xp=data.xp%100;document.getElementById('levelName').textContent=['','Rookie','Getting Started','Building','Committed','Athlete','Machine'][Math.min(6,l)]||'Elite';document.getElementById('xpNext').textContent=data.xp+' total XP';document.getElementById('levelProgress').style.width=xp+'%';document.getElementById('levelRemaining').textContent=(100-xp)+' XP to next level';document.getElementById('achievementList').innerHTML=milestones.map(m=>{let unlocked=m[5]()>=m[4];return `<div class="achievement ${unlocked?'':'locked'}"><div class="ach-icon">${m[1]}</div><div><b>${m[2]}</b><small>${m[3]}</small></div><span class="tag ${unlocked?'done':''}">${unlocked?'UNLOCKED':'LOCKED'}</span></div>`}).join('')}
 function weightModal(){openModal(`<h2>Log body weight</h2><p class="muted small">Optional. Use similar conditions each time for a useful trend.</p><label class="small muted">Weight in kg<input class="field" id="weightInput" type="number" min="20" max="400" step="0.1" placeholder="e.g. 72.5" inputmode="decimal"></label><div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Cancel</button><button class="btn" onclick="saveWeight()">Save weight</button></div>`)}function saveWeight(){let kg=Number(document.getElementById('weightInput').value);if(!(kg>20&&kg<400)){alert('Enter a valid weight in kg.');return}data.weights.push({date:iso(new Date()),kg});closeModal();save()}function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='workout-schedule-backup-'+iso(new Date())+'.json';a.click();URL.revokeObjectURL(url)}function importData(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.logs)||typeof x.xp!=='number')throw Error();if(confirm('Replace your current workout data with this backup?')){data={...fresh(),...x};save();alert('Backup restored.')}}catch{alert('This does not look like a valid Workout Schedule backup.')}e.target.value=''};r.readAsText(f)}function resetConfirm(){if(confirm('Delete all workout history, XP, achievements and weight entries? Export a backup first if you want to keep them.')){data=fresh();save();showTab('home',document.querySelector('[data-tab=home]'))}}
-processMissed();render();
+// Expose handlers explicitly so inline controls remain callable in Safari.
+Object.assign(window, {
+  openTodayWorkout, startWorkout, completeWorkout, showTab, closeModal,
+  weightModal, saveWeight, exportData, importData, resetConfirm
+});
+
+// Show a useful on-screen message if startup or a click handler fails.
+window.addEventListener('error', function (event) {
+  let notice = document.getElementById('appErrorNotice');
+  if (!notice) {
+    notice = document.createElement('div');
+    notice.id = 'appErrorNotice';
+    notice.className = 'notice';
+    notice.style.cssText = 'position:fixed;z-index:99;left:12px;right:12px;bottom:90px;max-width:700px;margin:auto;background:#3b1e2a;border-color:#673143;color:#ffd2d9';
+    document.body.appendChild(notice);
+  }
+  notice.textContent = 'App error: ' + (event.message || 'A button could not run. Reload the page and try again.');
+});
+try {
+  processMissed();
+  render();
+} catch (error) {
+  let notice = document.createElement('div');
+  notice.className = 'notice';
+  notice.style.cssText = 'background:#3b1e2a;border-color:#673143;color:#ffd2d9';
+  notice.textContent = 'The app could not start: ' + (error.message || 'Unknown error');
+  document.querySelector('.app').prepend(notice);
+  console.error(error);
+}
 </script></body></html>
