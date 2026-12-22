@@ -13,13 +13,12 @@ window.OneSignalDeferred.push(async function(OneSignal) {
   try {
     await OneSignal.init({
       appId: "fabf9022-76d2-4f6e-abaf-3933cb3d73ed",
-      serviceWorkerPath: "OneSignalSDKWorker.js",
+      serviceWorkerPath: "workout-schedule/OneSignalSDKWorker.js",
       serviceWorkerParam: { scope: "/workout-schedule/" },
-      promptOptions: { slidedown: { prompts: [] } }
     });
     window.OneSignalReady = true;
     window.OneSignalInstance = OneSignal;
-    const dayKey = new Date().toISOString().slice(0,10);
+    const dayKey = iso(new Date());
     const lastDay = localStorage.getItem("ws_push_day");
     if (lastDay !== dayKey) {
       localStorage.setItem("ws_push_day", dayKey);
