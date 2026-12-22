@@ -1,0 +1,9 @@
+{
+  "name": "Workout Schedule",
+  "short_name": "Workout",
+  "start_url": "/workout-schedule/",
+  "scope": "/workout-schedule/",
+  "display": "standalone",
+  "background_color": "#090d14",
+  "theme_color": "#090d14"
+}
