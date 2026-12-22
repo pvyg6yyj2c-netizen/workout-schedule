@@ -5,5 +5,13 @@
   "scope": "/workout-schedule/",
   "display": "standalone",
   "background_color": "#090d14",
-  "theme_color": "#090d14"
+  "theme_color": "#090d14",
+  "icons": [
+    {
+      "src": "/workout-schedule/icons/workout.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
